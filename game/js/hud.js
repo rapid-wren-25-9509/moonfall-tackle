@@ -94,12 +94,12 @@ function drawLeft(c,G,t,ph,spot){
   c.fillStyle='#8fb6e8'; c.font='700 11.5px system-ui';
   c.fillText(next? `Next spot at ${next.unlock} catches (${next.name})`:'All 6 spots open!',26,y+102);
   // moon box
-  y=178; panel(c,22,y,220,86,'MOON PHASE','#ffe28a');
+  y=178; panel(c,22,y,220,90,'MOON PHASE','#ffe28a');
   drawMoon(c,58,y+56,20,G.phase,false);
   c.fillStyle='#fff'; c.font='900 14.5px system-ui'; c.fillText(ph.name,88,y+50);
   c.fillStyle='#ffd98a'; c.font='700 11.5px system-ui';
   c.fillText(`value x${ph.value.toFixed(2)} · fight x${ph.fight.toFixed(2)}`,88,y+68);
-  c.fillStyle='#9fc3ee'; c.fillText('Every catch pulls the moon',36,y+80);
+  c.fillStyle='#9fc3ee'; c.fillText('Every catch pulls the moon',36,y+82);
   // gear
   y=274; panel(c,22,y,220,96,'YOUR TACKLE','#7fe0a8');
   c.fillStyle='#fff'; c.font='800 14px system-ui';
@@ -135,7 +135,7 @@ function drawRight(c,G,t){
   G.log.slice(-6).reverse().forEach(e=>{
     c.fillStyle=e.sp.color; c.beginPath(); c.arc(1052,ly-4,6,0,7); c.fill();
     c.fillStyle='#fff'; c.font='800 12.5px system-ui';
-    const nm=e.sp.name.length>15? e.sp.name.slice(0,14)+'…':e.sp.name;
+    const nm=e.sp.name.length>13? e.sp.name.slice(0,12)+'…':e.sp.name;
     c.fillText(nm,1066,ly);
     c.fillStyle='#ffd98a'; c.font='800 12px system-ui'; c.textAlign='right';
     c.fillText(`${e.kg.toFixed(1)}kg · ${fmt(e.coins)}c`,1254,ly); c.textAlign='left';
