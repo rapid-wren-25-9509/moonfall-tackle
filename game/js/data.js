@@ -11,12 +11,12 @@ export const PHASES = [
   { name:'WANING CRESCENT', short:'CRESCENT', light:.3, value:1.1, fight:.95, note:'Last light, last chances' },
 ];
 export const SPOTS = [
-  { name:'Lantern Dock', unlock:0, sky:['#1b2a52','#3a4a7d'], water:['#173d5e','#0d2742'], accent:'#ffb84d', depth:'SHALLOW', fish:[0,1,2,3,4,5] },
-  { name:'Reed Hollow', unlock:3, sky:['#173a3a','#2e5d4f'], water:['#14504a','#0a2f33'], accent:'#7fe0a8', depth:'REEDS', fish:[6,7,8,9,10,11] },
-  { name:'Ember Falls', unlock:7, sky:['#3d1f3a','#7d3a4a'], water:['#4a2a4d','#241631'], accent:'#ff8a5c', depth:'RAPIDS', fish:[12,13,14,15,16,17] },
-  { name:'Crystal Shoals', unlock:12, sky:['#123a5e','#2a6d8f'], water:['#14607d','#0a3350'], accent:'#6fe3ff', depth:'CLEAR', fish:[18,19,20,21,22,23] },
-  { name:'Storm Reef', unlock:18, sky:['#23233d','#45456b'], water:['#1d3a5e','#101f38'], accent:'#c9b8ff', depth:'DEEP', fish:[24,25,26,27,28,29] },
-  { name:'Moonfall Deep', unlock:25, sky:['#0d1030','#2a2a5e'], water:['#14224d','#080f2a'], accent:'#ffe28a', depth:'ABYSS', fish:[30,31,32,33,34,35] },
+  { name:'Lantern Dock', unlock:0, sky:['#ffd98a','#ff9a5c'], water:['#2fb3a3','#0e6b7a'], accent:'#ff7a45', depth:'SHALLOW', fish:[0,1,2,3,4,5] },
+  { name:'Reed Hollow', unlock:3, sky:['#ffe9a3','#8fd98a'], water:['#35b58a','#0e6b5e'], accent:'#3fae5a', depth:'REEDS', fish:[6,7,8,9,10,11] },
+  { name:'Ember Falls', unlock:7, sky:['#ffb36b','#e85d75'], water:['#2a9db8','#155e7a'], accent:'#ff5c39', depth:'RAPIDS', fish:[12,13,14,15,16,17] },
+  { name:'Crystal Shoals', unlock:12, sky:['#b8f0e8','#ffd98a'], water:['#3ec6d8','#147a9e'], accent:'#0e9bb5', depth:'CLEAR', fish:[18,19,20,21,22,23] },
+  { name:'Storm Reef', unlock:18, sky:['#c9b8ff','#ff9a8a'], water:['#3a8fb8','#1d4d7a'], accent:'#7d5dd5', depth:'DEEP', fish:[24,25,26,27,28,29] },
+  { name:'Moonfall Deep', unlock:25, sky:['#ffc98a','#ff7a6b'], water:['#25a8a0','#0d5e73'], accent:'#ff8a3d', depth:'ABYSS', fish:[30,31,32,33,34,35] },
 ];
 // 36 species: 6 per spot, rarity climbs inside each spot. kg = typical weight, coins = base value.
 const RAW = [

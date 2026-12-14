@@ -23,11 +23,12 @@ const G={
   weather:'CLEAR', tide:'RISING', envTimer:45,
   callout:null, toasts:[], floaters:[], particles:[], shadows:[],
   holding:false, staged:false, muted:false,
+  tideMeter:0, tideActive:false, fishWorth:0, phaseCatches:[0,0,0,0,0,0,0,0],
 };
 window.__G=G;
-function shadows(){ G.shadows=Array.from({length:5},(_,i)=>{
+function shadows(){ G.shadows=Array.from({length:7},(_,i)=>{
   const sp=SPECIES[SPOTS[G.spot].fish[i%6]];
-  return {x:R(560,980),y:R(500,600),len:R(70,130),dir:rnd()<.5?-1:1,sp,spd:R(14,34)}; }); }
+  return {x:R(610,960),y:R(518,604),len:R(58,104),dir:rnd()<.5?-1:1,sp,spd:R(14,34)}; }); }
 shadows();
 function callout(text,sub,col){ G.callout={text,sub,col,until:performance.now()/1000+2.1}; }
 function floater(x,y,text,col='#ffe28a'){ G.floaters.push({x,y,text,col,life:1.4}); }
@@ -38,7 +39,8 @@ function checkQuests(){ QUESTS.forEach(q=>{ if(!G.questsDone.has(q.id)&&q.test(G
   G.toasts.push(`★ QUEST: ${q.name}  +${q.reward}c`); sfx.quest();
   setTimeout(()=>G.toasts.shift(),4200); } }); }
 function pickSpecies(){
-  const pool=SPOTS[G.spot].fish.map(i=>SPECIES[i]);
+  const poolAll=SPOTS[G.spot].fish.map(i=>SPECIES[i]);
+  const pool=G.tideMeter>=5?poolAll.filter(sp=>sp.tier>=3):poolAll; // MOON TIDE SURGE: rare+ guaranteed
   const w=pool.map(sp=>{ let x=[46,30,15,6.5,2.2,.5][sp.tier];
     if(G.phase===4) x*= sp.boss?9:sp.tier>=3?2.2:0.75;       // full moon: bosses rise
     if(G.phase===0) x*= sp.tier<=1?1.7:0.7;                    // new moon: shy fish
@@ -62,12 +64,15 @@ function landBobber(){ G.mode='wait'; G.bobber.x=G.bobber.tx; G.bobber.y=G.bobbe
   if(G.goldCast) floater(G.bobber.x,G.bobber.y-44,'GOLD ZONE!','#ffe28a');
   G.biteTimer=Math.max(.9,R(1.6,4.2)-G.bait*.14-(G.goldCast?.7:0)); }
 function hook(){ if(G.mode!=='bite') return;
+  G.tideActive=G.tideMeter>=5;
   G.hooked=pickSpecies();
   G.hookedKg=G.hooked.kg*R(.72,1.65)*(G.goldCast?1.22:1);
   G.mode='fight'; G.tension=26; G.stamina=1; G.distance=R(.82,1);
   G.surge=0; G.surgeTimer=R(1.6,2.6);
   G.fishPos.len=Math.max(105,Math.min(305,95+G.hookedKg*15));
+  G.fishWorth=Math.round(G.hooked.coins*(G.hookedKg/G.hooked.kg)*PHASES[G.phase].value*(G.tideActive?2:1));
   splash(G.bobber.x,G.bobber.y,34); sfx.hook();
+  if(G.tideActive) floater(G.bobber.x,G.bobber.y-104,'🌊 MOON TIDE SURGE x2!','#ff6b3d');
   if(G.hooked.boss) callout(G.phase===4?'FULL MOON BOSS!':'BOSS FISH!',
     `${G.hooked.name} · ${G.hookedKg.toFixed(1)}kg`,'#ffe28a');
   else floater(G.bobber.x,G.bobber.y-70,'HOOKED!','#8fe08a');
@@ -77,11 +82,14 @@ function landCatch(){
   G.streak++; G.combo=Math.min(5,G.streak); G.comboT=6;
   G.bestCombo=Math.max(G.bestCombo,G.combo);
   const mult=1+(G.combo-1)*.25;
-  const coins=Math.round(sp.coins*(G.hookedKg/sp.kg)*ph.value*(1+G.bait*.03)*mult);
+  const coins=Math.round(sp.coins*(G.hookedKg/sp.kg)*ph.value*(1+G.bait*.03)*mult*(G.tideActive?2:1));
   G.coins+=coins; G.dayCoins+=coins; G.score+=coins*10+Math.round(G.hookedKg*40);
   G.caught++; G.dayCaught++; if(sp.boss){ G.bosses++; G.dayBosses++; }
   if(sp.name==='THE MOONFALL ONE') G.moonfallOne=true;
   G.speciesSeen.add(sp.id); G.lastSpecies=sp;
+  G.phaseCatches[G.phase]++;
+  if(G.tideActive){ G.tideMeter=0; G.tideActive=false; }
+  else G.tideMeter=Math.min(5,G.tideMeter+(sp.boss?2:1));
   G.log.push({sp,kg:G.hookedKg,coins});
   if(G.hookedKg>G.bestKg){ G.bestKg=G.hookedKg; G.bestName=sp.name; G.bestSpecies=sp; }
   G.unlockedSpots=SPOTS.filter(s=>G.caught>=s.unlock).length;
@@ -89,7 +97,7 @@ function landCatch(){
   G.fishPos.x=560; G.fishPos.y=420;
   splash(560,470,40,'#ffe9b0'); sp.boss?sfx.catchBig():sfx.catchSmall(); sfx.coin();
   callout(sp.boss?`${sp.name}!`:`${sp.name} +${fmt(coins)}c`,
-    `${G.hookedKg.toFixed(1)}kg · ${sp.rarity} · combo x${G.combo} · catch #${G.dayCaught} today`,
+    `${G.hookedKg.toFixed(1)}kg · ${sp.rarity} · combo x${G.combo} · catch #${G.dayCaught} today${G.tideMeter>=5?' · MOON TIDE READY!':''}`,
     sp.boss?'#ffe28a':'#b8ffb0');
   // THE TWIST: every catch pulls the moon one step
   G.phase=(G.phase+1)%8; sfx.moon();
@@ -159,7 +167,7 @@ function update(dt,t){
   G.floaters=G.floaters.filter(f=>(f.life-=dt*.7)>0);
   G.floaters.forEach(f=>f.y-=34*dt);
   G.shadows.forEach(s=>{ s.x+=s.dir*s.spd*dt;
-    if(s.x<540){s.x=540;s.dir=1;} if(s.x>990){s.x=990;s.dir=-1;}
+    if(s.x<600){s.x=600;s.dir=1;} if(s.x>975){s.x=975;s.dir=-1;}
     s.y+=Math.sin(t*1.6+s.len)*7*dt; });
   if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0){ G.streak=0; G.combo=1; } }
   if(G.screen!=='play'||G.staged) return;
@@ -218,30 +226,36 @@ function stage(kind){
   G.rod=5; G.bait=7; G.ownedRods=new Set([0,1,2,3,4,5]); G.ownedBaits=new Set([0,1,2,3,4,5,6,7]);
   G.speciesSeen=new Set([0,1,2,3,4,5,6,7,9,11,13,15,17,19,21,23,25,29,35]);
   G.questsDone=new Set([0,1,2,3,5,7]); G.unlockedSpots=6; G.sawFull=true;
-  G.weather=kind==='fight'?'AURORA':'CLEAR'; G.tide='HIGH';
+  G.weather=kind==='fight'?'RAIN':'CLEAR'; G.tide='HIGH';
+  G.phaseCatches=[1,2,3,2,4,1,1,0]; G.tideMeter=kind==='fight'?5:kind==='cover'?4:3; G.tideActive=kind==='fight';
   G.log=[[35,38.4,2140],[23,19.2,640],[17,16.8,520],[11,13.9,410],[5,11.4,300],[29,12.6,720]]
     .map(([i,kg,coins])=>({sp:SPECIES[i],kg,coins}));
   G.bestKg=38.4; G.bestName='THE MOONFALL ONE'; G.bestSpecies=SPECIES[35]; G.lastSpecies=SPECIES[35];
   if(kind==='cover'){ G.spot=5; G.phase=4; G.mode='fight'; G.hooked=SPECIES[35];
     G.hookedKg=38.4; G.tension=71; G.stamina=.38; G.distance=.52; G.surge=.8;
-    G.fishPos={x:760,y:392,len:305,ang:-.34,flip:-1};
+    G.fishPos={x:760,y:430,len:305,ang:-.34,flip:-1}; G.fishWorth=2140;
     callout('FULL MOON BOSS!','THE MOONFALL ONE · 38.4kg · combo x5','#ffe28a');
-    G.callout.until=1e9; splash(760,500,40,'#ffe9b0'); }
+    G.callout.until=1e9; splash(760,512,40,'#ffe9b0'); }
   if(kind==='fight'){ G.spot=2; G.phase=3; G.mode='fight'; G.hooked=SPECIES[17];
     G.hookedKg=16.8; G.tension=86; G.stamina=.55; G.distance=.66; G.surge=.9;
-    G.fishPos={x:812,y:404,len:272,ang:-.42,flip:-1};
+    G.fishPos={x:806,y:428,len:272,ang:-.42,flip:-1}; G.fishWorth=1040;
     G.dayCaught=11; G.dayCoins=1980;
     callout('IT SURGES!','RELEASE — tension in the red!','#ff8a7a'); G.callout.until=1e9;
-    splash(812,505,36); }
+    splash(806,512,36); }
   if(kind==='shop'){ G.spot=3; G.phase=4; G.screen='shop'; G.mode='idle'; }
   if(kind==='results'){ G.spot=5; G.phase=4; G.screen='results'; G.mode='idle'; }
   shadows();
+  // spread the underwater fish so every staged frame reads full
+  const sf=SPOTS[G.spot].fish;
+  G.shadows=[[648,548,86,1],[742,588,70,-1],[838,552,96,1],[936,592,76,-1],
+    [700,614,62,1],[892,618,66,1],[968,540,58,-1]]
+    .map(([x,y,len,dir],i)=>({x,y,len,dir,sp:SPECIES[sf[i%6]],spd:18}));
 }
 if(qs.get('shot')) stage(qs.get('shot'));
 let last=performance.now();
-function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; const t=now/1000;
+function frame(now){ const dt=Math.min(.1,(now-last)/1000); last=now; const t=now/1000;
   update(dt,t);
-  c.fillStyle='#0a1024'; c.fillRect(0,0,1280,720);
+  c.fillStyle='#ffd98a'; c.fillRect(0,0,1280,720);
   drawScene(c,G,t);
   drawHUD(c,G,t);
   if(G.screen==='title') drawTitle(c,G,t);
